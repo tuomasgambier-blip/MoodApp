@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7c5cff">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Mood Journal</title>
+<style>
+:root{--bg:#f4f1fa;--card:#fff;--txt:#2b2540;--acc:#7c5cff;--soft:#f5f3fb;--tab:#e3dcf7;--line:#ccc}
+body[data-theme=ocean]{--acc:#0e8fd1;--bg:#eaf5fb;--tab:#d3e9f5;--soft:#eef7fc}
+body[data-theme=forest]{--acc:#2f9e5b;--bg:#eef6ee;--tab:#d9ecd9;--soft:#f3faf3}
+body[data-theme=sunset]{--acc:#f06a3c;--bg:#fff3ec;--tab:#fbdccb;--soft:#fff8f4}
+body[data-theme=rose]{--acc:#e0568f;--bg:#fdeff5;--tab:#f9d5e5;--soft:#fff6fa}
+body.dark,body.dark[data-theme]{--bg:#17141f;--card:#241f33;--txt:#ece8f7;--soft:#312a45;--tab:#312a45;--line:#4a4263}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--txt);padding:16px;transition:.2s}
+.wrap{max-width:900px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:22px;margin:0}
+.hr{display:flex;align-items:center;gap:8px}
+#streakB{background:var(--card);padding:8px 12px;border-radius:20px;font-weight:700;box-shadow:0 1px 4px #0003}
+#gear{background:var(--card);color:var(--txt);border:0;width:42px;height:42px;border-radius:50%;font-size:20px;cursor:pointer;box-shadow:0 1px 4px #0003}
+.tabs{display:flex;gap:8px;justify-content:center;margin:14px 0}
+.tab{padding:8px 18px;border-radius:20px;background:var(--tab);cursor:pointer;border:0;font-size:15px;color:var(--txt)}
+.tab.on{background:var(--acc);color:#fff}
+.strip{display:flex;gap:10px;overflow-x:auto;padding:12px 4px;scroll-snap-type:x proximity}
+.day{flex:0 0 130px;min-height:200px;background:var(--card);border-radius:16px;padding:10px;text-align:center;cursor:pointer;box-shadow:0 1px 4px #0003;scroll-snap-align:center;transition:.15s;display:flex;flex-direction:column;align-items:center}
+.day:hover{transform:translateY(-3px)}
+.day .dn{font-size:11px;text-transform:uppercase;opacity:.6}
+.day .dd{font-weight:700;margin-bottom:4px}
+.day svg{width:56px;height:56px}
+.day .lb{font-size:13px;font-weight:600;margin-top:4px}
+.day .tg{font-size:13px;margin-top:3px}
+.day .nt{font-size:12px;opacity:.85;margin-top:6px;background:var(--soft);border-radius:8px;padding:5px 6px;width:100%;text-align:left;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.day.sel{outline:3px solid #ff8fb1}
+.day.today{outline:3px solid var(--acc)}
+.ph{width:56px;height:56px;border-radius:50%;border:2px dashed var(--line);margin:auto;display:flex;align-items:center;justify-content:center;color:var(--line);font-size:24px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-top:14px;box-shadow:0 1px 4px #0003}
+.qc{border-left:5px solid var(--acc)}
+.qc q{font-style:italic;display:block;margin:4px 0 10px}
+dialog{border:0;border-radius:16px;padding:20px;max-width:460px;width:92%;background:var(--card);color:var(--txt);max-height:92vh}
+dialog::backdrop{background:#0008}
+.emos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.emo{text-align:center;padding:6px;border-radius:12px;background:var(--soft);cursor:pointer;border:2px solid transparent;font-size:11px}
+.emo svg{width:46px;height:46px;display:block;margin:auto}
+.emo.sel{border-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.chip{padding:5px 10px;border-radius:16px;background:var(--soft);cursor:pointer;font-size:13px;border:1px solid var(--line)}
+.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=range]{width:100%}
+textarea,select,input[type=text]{width:100%;border-radius:10px;border:1px solid var(--line);padding:8px;font:inherit;background:var(--soft);color:var(--txt);margin-bottom:8px}
+textarea{height:70px}
+button.b{border:0;background:var(--acc);color:#fff;padding:8px 14px;border-radius:10px;cursor:pointer;font-size:15px}
+button.s{background:var(--tab);color:var(--txt)}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.set{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0}
+.set select{width:auto;margin:0}
+.chart{display:flex;align-items:flex-end;gap:8px;height:190px;margin-top:10px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bar{width:100%;border-radius:8px 8px 0 0;min-height:4px}
+.col svg{width:34px;height:34px;margin-bottom:4px}
+.col small{font-size:11px;opacity:.7;margin-top:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{text-align:center}.kpi b{display:block;font-size:26px}
+.hide{display:none}
+.rep{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.rep .t{height:12px;border-radius:6px}.rep svg{width:26px;height:26px}
+.sw{position:relative;width:48px;height:26px}
+.sw input{opacity:0;width:0;height:0}
+.sl{position:absolute;inset:0;background:#999;border-radius:26px;cursor:pointer;transition:.2s}
+.sl:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+.sl{background:var(--acc)}
+.sw input:checked+.sl:before{transform:translateX(22px)}
+.hd,.bd{width:100%;display:flex;flex-direction:column;align-items:center}
+.strip.v{flex-direction:column;overflow-x:visible;overflow-y:auto;max-height:440px}
+.strip.v .day{flex:0 0 auto;width:100%;min-height:0;flex-direction:row;gap:14px;text-align:left;align-items:center}
+.strip.v .hd{width:70px;flex:0 0 70px}
+.strip.v .bd{flex:1;align-items:flex-start;min-width:0}
+.strip.v .ph{margin:0}
+.chart.v{flex-direction:column;height:auto;align-items:stretch}
+.chart.v .col{flex-direction:row;height:auto;gap:8px;justify-content:flex-start}
+.chart.v .col svg{margin:0;flex:0 0 34px}
+.chart.v .col small{order:-1;width:56px;margin:0}
+.chart.v .bar{width:auto;height:18px!important;border-radius:0 8px 8px 0}
+.dcard{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.dcard svg{width:90px;height:90px}
+.dcard .tx{flex:1;min-width:160px}
+.dcard .tx h3{margin:0 0 4px}
+.dcard .full{background:var(--soft);border-radius:10px;padding:8px 10px;margin-top:8px;white-space:pre-wrap;word-break:break-word}
+.badges{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.badge{padding:6px 12px;border-radius:14px;background:var(--soft);font-size:14px;opacity:.4}
+.badge.on{opacity:1;background:var(--acc);color:#fff}
+.cmp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;margin-top:8px}
+.cmp b{display:block;font-size:22px}
+.up{color:#2fa84f}.down{color:#e04848}
+dialog{overflow-y:auto;-webkit-overflow-scrolling:touch}
+#dlg .row{position:sticky;bottom:-20px;background:var(--card);padding:12px 0 4px;margin-top:8px;z-index:2}
+@media(max-height:760px){.emo svg{width:34px;height:34px}.emos{gap:5px}#dlg textarea{height:54px}}
+
+.mrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.mrow input{margin:0}
+details{margin:8px 0}
+summary{cursor:pointer;font-weight:700;padding:6px 0}
+.mini{display:inline-block;width:30px;height:30px;border-radius:50%;cursor:pointer;border:2px solid transparent;margin:2px}
+.mini svg{width:100%;height:100%;display:block}
+.mini.sel{border-color:var(--acc);transform:scale(1.15)}
+.prow{margin:6px 0;font-size:13px}
+.chip .x{margin-left:6px;opacity:.6}
+.pt{margin-top:3px}.pt svg{width:18px;height:18px;vertical-align:middle}
+.mq{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.mas svg{width:74px;height:74px;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.bub{background:var(--soft);border-radius:14px;padding:10px 12px;flex:1;position:relative}
+.prog{height:10px;background:var(--soft);border-radius:6px;overflow:hidden;margin-top:4px}
+.prog i{display:block;height:100%;background:var(--acc)}
+.ch{margin:10px 0;font-size:14px}
+.mediaD img{max-width:100%;max-height:260px;border-radius:12px;margin-top:8px}
+.mediaD audio{width:100%;margin-top:8px}
+.sent{margin:6px 0;font-size:14px}
+
+body{background-color:var(--bg);background-image:var(--bgimg,none);background-size:var(--bgsize,auto);min-height:100vh;padding-bottom:100px}
+button,input,select,textarea{font-family:inherit}
+body[data-font=round]{font-family:ui-rounded,"SF Pro Rounded",Nunito,Quicksand,"Varela Round",system-ui,sans-serif}
+body[data-font=hand]{font-family:"Segoe Print","Bradley Hand","Chalkboard SE","Comic Neue","Comic Sans MS",cursive}
+body[data-font=serif]{font-family:Georgia,"Times New Roman",serif}
+body[data-theme=starry],body.dark[data-theme=starry]{--bg:#0b1030;--card:#1d1a45;--txt:#f1efff;--acc:#ffd166;--soft:#2a2660;--tab:#2a2660;--line:#4b4590;--bgimg:radial-gradient(1.5px 1.5px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 90px 80px,#fff,transparent),radial-gradient(1.5px 1.5px at 150px 20px,#ffe9a8,transparent),radial-gradient(1px 1px at 60px 140px,#fff,transparent),radial-gradient(1px 1px at 130px 120px,#cfe,transparent),linear-gradient(180deg,#0b1030,#1b1647);--bgsize:180px 180px,180px 180px,180px 180px,180px 180px,180px 180px,auto}
+body[data-theme=paper],body.dark[data-theme=paper]{--bg:#fbf7e9;--card:#fffdf4;--txt:#33302a;--acc:#c0483c;--soft:#f3eed9;--tab:#eee6c8;--line:#d6cca8;--bgimg:linear-gradient(90deg,transparent 46px,#e9a0a0 46px 48px,transparent 48px),repeating-linear-gradient(transparent 0 27px,#b9d3ea 27px 28px)}
+body[data-theme=neon],body.dark[data-theme=neon]{--bg:#0a0a16;--card:#14142a;--txt:#e6fffa;--acc:#00f5d4;--soft:#1d1d3a;--tab:#1d1d3a;--line:#34345e}
+body[data-theme=neon] h1{text-shadow:0 0 10px #00f5d4}
+body[data-theme=neon] .card,body[data-theme=neon] .day{box-shadow:0 0 14px #00f5d444;border:1px solid #00f5d466}
+body[data-theme=neon] .tab.on,body[data-theme=neon] button.b{box-shadow:0 0 12px #00f5d4;color:#04201b}
+body[data-theme=coffee],body.dark[data-theme=coffee]{--bg:#efe3d3;--card:#fbf4ea;--txt:#3b2a20;--acc:#8a5a3c;--soft:#f2e7d9;--tab:#e2cfb8;--line:#cdb79c}
+body.hc,body.hc[data-theme]{--bg:#fff;--card:#fff;--txt:#000;--soft:#f0f0f0;--line:#000;--tab:#e6e6e6;--acc:#0033cc;--bgimg:none}
+body.hc.dark,body.hc.dark[data-theme]{--bg:#000;--card:#000;--txt:#fff;--soft:#1a1a1a;--line:#fff;--tab:#222;--acc:#ffd400;--bgimg:none}
+body.hc .card,body.hc .day,body.hc .chip,body.hc .emo,body.hc .badge,body.hc dialog{border:2px solid var(--txt)}
+body.hc .day .dn,body.hc small,body.hc .badge{opacity:1}
+body.hc .tab.on,body.hc button.b{color:var(--bg)}
+.wrap{position:relative;z-index:1}
+#amb{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+#amb span{position:absolute;top:-30px;opacity:.55;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(112vh) rotate(360deg)}}
+.card{background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.day.has{background:linear-gradient(160deg,color-mix(in srgb,var(--ec) 48%,var(--card)) 0%,color-mix(in srgb,var(--card) 88%,transparent) 85%);border:1px solid color-mix(in srgb,var(--ec) 45%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.strip.anim .day{animation:pop .45s ease backwards;animation-delay:var(--dl,0ms)}
+@keyframes pop{from{opacity:0;transform:translateY(18px) scale(.9)}}
+.in{animation:slide .35s ease}
+@keyframes slide{from{opacity:0;transform:translateY(14px)}}
+.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 -2px 12px #0003;z-index:5;justify-content:space-around}
+.tab{flex:1;max-width:200px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:14px;font-size:12px}
+.tab .ti{font-size:20px}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--acc);color:#fff;padding:10px 18px;border-radius:20px;z-index:10000;font-weight:700;animation:slide .3s ease}
+.rings{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:12px;margin-top:10px;text-align:center}
+.rg svg{width:80px;height:80px;color:var(--txt)}.rg small{display:block;font-size:11px}
+.px{display:grid;grid-template-columns:22px repeat(12,1fr);gap:2px;margin-top:8px}
+.pxh{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.pc{height:12px;border-radius:3px;background:var(--soft)}.pc.nx{background:transparent}
+.pd,.pm{font-size:9px;opacity:.6;text-align:center;line-height:12px}
+.hm{display:flex;gap:6px;margin-top:10px}
+.hl{display:grid;grid-template-rows:repeat(7,16px);gap:3px;font-size:10px;opacity:.6}
+.hl span{line-height:16px}
+.hg{flex:1;display:grid;grid-template-rows:repeat(7,16px);grid-auto-flow:column;gap:3px}
+.hcell{display:block;border-radius:4px;background:var(--soft)}
+.wh{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.wh>svg{width:160px;height:160px;color:var(--txt)}
+.wl div{display:flex;gap:6px;align-items:center;font-size:13px;margin:3px 0}.wl svg{width:22px;height:22px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="amb"></div>
+<div class="wrap">
+<header><h1>🌈 <span data-i="title"></span></h1><div class="hr"><span id="streakB">🔥 0</span><button id="gear">⚙️</button></div></header>
+<div class="tabs"><button class="tab on" data-t="j"><span class="ti">📔</span><span data-i="tabJ"></span></button><button class="tab" data-t="s"><span class="ti">📊</span><span data-i="tabS"></span></button><button class="tab" data-t="g"><span class="ti">🎨</span><span data-i="tabC"></span></button></div>
+
+<section id="j">
+ <div class="card qc" id="qc"></div>
+ <div class="card hide" id="mem"></div>
+ <div class="strip" id="strip"></div>
+ <div class="card" id="detail"></div>
+</section>
+<section id="s" class="hide">
+ <div class="card"><strong data-i="last7"></strong><div class="chart" id="chart"></div></div>
+ <div class="card kpis" id="kpis"></div>
+ <div class="card"><strong data-i="streakT"></strong><div id="streakC"></div></div>
+ <div class="card"><strong data-i="challT"></strong><div id="chal"></div></div>
+ <div class="card"><strong data-i="compT"></strong><div id="cmp"></div></div>
+ <div class="card"><strong data-i="repart"></strong><div id="rep"></div></div>
+ <div class="card"><strong data-i="tagStats"></strong><div id="tagS"></div></div>
+ <div class="card"><strong data-i="weekdayT"></strong><div id="wk"></div></div>
+ <div class="card"><strong data-i="momentsT"></strong><div id="mo"></div></div>
+ <div class="card"><strong data-i="corrT"></strong><div id="co"></div></div>
+</section>
+<section id="g" class="hide">
+ <div class="card"><strong data-i="curveT"></strong><div id="curve"></div></div>
+ <div class="card"><strong data-i="ringsT"></strong><div id="rings" class="rings"></div></div>
+ <div class="card"><strong data-i="heatT"></strong><div id="heat"></div></div>
+ <div class="card"><strong data-i="wheelT"></strong><div id="wheel"></div></div>
+ <div class="card"><strong data-i="pixT"></strong><div id="pix"></div></div>
+</section>
+<p style="text-align:center"><button class="b s" id="export" data-i="export"></button></p>
+</div>
+
+<dialog id="dlg">
+<h3 id="dtitle"></h3>
+<div class="emos" id="emos"></div>
+<label><span data-i="intens"></span> <span id="iv">3</span>/5</label>
+<input type="range" id="int" min="1" max="5" value="3">
+<div><strong data-i="tagsLbl"></strong></div><div class="chips" id="chips"></div>
+<div class="mrow"><input id="ntI" type="text" maxlength="2" placeholder="🙂" style="width:56px;text-align:center"><input id="ntN" type="text" style="flex:1;min-width:120px"><button class="b s" id="ntB" type="button">+</button></div>
+<div><strong data-i="trigLbl"></strong></div>
+<input type="text" id="trig">
+<textarea id="note"></textarea>
+<details id="more"><summary data-i="moreT"></summary>
+ <div id="partsE"></div>
+ <div class="set"><span data-i="sleepL"></span><select id="sleep"></select></div>
+ <div class="set"><span data-i="energyL"></span><select id="energy"></select></div>
+ <div class="mrow"><button class="b s" id="photoB" type="button" data-i="photoAdd"></button><input type="file" id="photoF" accept="image/*" hidden><button class="b s" id="recB" type="button" data-i="rec"></button><button class="b s" id="rmB" type="button" data-i="rmMedia"></button></div>
+ <div id="mediaP"></div>
+</details>
+<div class="row"><button class="b s" id="del" data-i="del"></button><button class="b s" id="cancel" data-i="cancel"></button><button class="b" id="save" data-i="save"></button></div>
+</dialog>
+
+<dialog id="sdlg">
+<h3 data-i="settings"></h3>
+<div class="set"><span data-i="lang"></span>
+<select id="lang"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="pt">Português</option><option value="ar">العربية</option></select></div>
+<div class="set"><span data-i="theme"></span>
+<select id="theme"><option value="violet">🟣 Violet</option><option value="ocean">🌊 Ocean</option><option value="forest">🌲 Forest</option><option value="sunset">🌅 Sunset</option><option value="rose">🌸 Rose</option><option value="starry">🌌 Starry</option><option value="paper">📓 Paper</option><option value="neon">💡 Neon</option><option value="coffee">☕ Coffee</option></select></div>
+<div class="set"><span data-i="layout"></span>
+<select id="layout"><option value="h" data-i="hor"></option><option value="v" data-i="ver"></option></select></div>
+<div class="set"><span data-i="modeT"></span><select id="mode"><option value="light" data-i="mLight"></option><option value="dark" data-i="mDark"></option><option value="system" data-i="mSys"></option><option value="time" data-i="mTime"></option></select></div>
+<div class="set"><span data-i="fontT"></span><select id="font"><option value="sober" data-i="fSober"></option><option value="round" data-i="fRound"></option><option value="hand" data-i="fHand"></option><option value="serif" data-i="fSerif"></option></select></div>
+<div class="set"><span data-i="sizeT"></span><select id="size"><option value="0.9">90%</option><option value="1">100%</option><option value="1.15">115%</option><option value="1.3">130%</option></select></div>
+<div class="set"><span data-i="hcT"></span><label class="sw"><input type="checkbox" id="hc"><span class="sl"></span></label></div>
+<div class="set"><span data-i="ambT"></span><select id="amb2"><option value="on" data-i="ambOn"></option><option value="off" data-i="ambOff"></option></select></div>
+<div class="row"><button class="b" id="sclose" data-i="close"></button></div>
+</dialog>
+
+<script>
+const T={
+fr:{loc:"fr-FR",title:"Mon Journal d'Émotions",tabJ:"Journal",tabS:"Stats de la semaine",last7:"Humeur des 7 derniers jours",repart:"Répartition",export:"Exporter mes données",intens:"Intensité :",del:"Effacer",cancel:"Annuler",save:"Enregistrer",settings:"Paramètres",lang:"Langue",dark:"Mode sombre",close:"Fermer",ph:"Une note sur ta journée...",ask:"Ton humeur le ",pick:"Choisis un visage !",filled:"jours remplis",top:"Émotion n°1",avg:"Humeur moyenne",none:"Aucune donnée.",edit:"Modifier",add:"Ajouter l'humeur",nonote:"Pas de note.",noemo:"Aucune humeur enregistrée.",layout:"Disposition",hor:"Horizontale",ver:"Verticale",theme:"Thème de couleur",tagsLbl:"Activités",trigLbl:"Déclencheur (qu'est-ce qui a causé ça ?)",trigPh:"Ex : dispute, bonne nouvelle...",streakT:"Série",days:"jours",best:"Record",compT:"Cette semaine vs la dernière",thisW:"Cette semaine",lastW:"Semaine dernière",tagStats:"Humeur moyenne par activité",quoteT:"Citation du jour",adviceT:"Conseil du jour",advEmpty:"Enregistre ton humeur pour recevoir un conseil adapté.",
+ em:{joyeux:"Joyeux",content:"Content",calme:"Calme",amoureux:"Amoureux",excite:"Excité",neutre:"Neutre",fatigue:"Fatigué",triste:"Triste",decu:"Déçu",enerve:"Énervé",anxieux:"Anxieux",malade:"Malade"},
+ tags:{sport:"Sport",work:"Travail",sleep:"Sommeil",family:"Famille",friends:"Amis",out:"Sortie",food:"Repas",study:"Études"},
+ q:["Chaque émotion est un message, pas une faiblesse.","Un petit pas par jour vaut mieux qu'un grand saut.","Tu n'as pas besoin d'aller bien tout le temps pour avancer.","Prendre soin de soi n'est pas égoïste.","Même les journées grises finissent par passer."],
+ adv:{good:"Profite de cette énergie et note ce qui t'a fait du bien pour le refaire.",neutral:"Une journée calme, c'est parfait. Une petite marche ou un appel à un proche peut l'égayer.",low:"Sois doux avec toi-même. Repose-toi, bois un verre d'eau et parles-en à quelqu'un si besoin.",stress:"Respire : inspire 4 secondes, retiens 4, expire 6. Répète 5 fois pour te calmer."}},
+en:{loc:"en-GB",title:"My Mood Journal",tabJ:"Journal",tabS:"Weekly stats",last7:"Mood over the last 7 days",repart:"Breakdown",export:"Export my data",intens:"Intensity:",del:"Delete",cancel:"Cancel",save:"Save",settings:"Settings",lang:"Language",dark:"Dark mode",close:"Close",ph:"A note about your day...",ask:"Your mood on ",pick:"Pick a face!",filled:"days logged",top:"Top emotion",avg:"Average mood",none:"No data.",edit:"Edit",add:"Add mood",nonote:"No note.",noemo:"No mood logged.",layout:"Layout",hor:"Horizontal",ver:"Vertical",theme:"Colour theme",tagsLbl:"Activities",trigLbl:"Trigger (what caused it?)",trigPh:"E.g. argument, good news...",streakT:"Streak",days:"days",best:"Best",compT:"This week vs last week",thisW:"This week",lastW:"Last week",tagStats:"Average mood by activity",quoteT:"Quote of the day",adviceT:"Tip of the day",advEmpty:"Log your mood to get a tailored tip.",
+ em:{joyeux:"Joyful",content:"Happy",calme:"Calm",amoureux:"In love",excite:"Excited",neutre:"Neutral",fatigue:"Tired",triste:"Sad",decu:"Disappointed",enerve:"Angry",anxieux:"Anxious",malade:"Sick"},
+ tags:{sport:"Sport",work:"Work",sleep:"Sleep",family:"Family",friends:"Friends",out:"Outing",food:"Food",study:"Study"},
+ q:["Every emotion is a message, not a weakness.","One small step a day beats one big leap.","You don't have to feel fine all the time to move forward.","Taking care of yourself isn't selfish.","Even grey days eventually pass."],
+ adv:{good:"Enjoy this energy and note what made you feel good so you can repeat it.",neutral:"A calm day is perfectly fine. A short walk or a call to a friend might brighten it.",low:"Be gentle with yourself. Rest, drink some water and talk to someone if you need to.",stress:"Breathe: in for 4 seconds, hold for 4, out for 6. Repeat 5 times to settle down."}},
+es:{loc:"es-ES",title:"Mi Diario de Emociones",tabJ:"Diario",tabS:"Estadísticas semanales",last7:"Ánimo de los últimos 7 días",repart:"Distribución",export:"Exportar mis datos",intens:"Intensidad:",del:"Borrar",cancel:"Cancelar",save:"Guardar",settings:"Ajustes",lang:"Idioma",dark:"Modo oscuro",close:"Cerrar",ph:"Una nota sobre tu día...",ask:"Tu ánimo el ",pick:"¡Elige una cara!",filled:"días rellenados",top:"Emoción nº1",avg:"Ánimo medio",none:"Sin datos.",edit:"Editar",add:"Añadir ánimo",nonote:"Sin nota.",noemo:"Sin ánimo registrado.",layout:"Disposición",hor:"Horizontal",ver:"Vertical",theme:"Tema de color",tagsLbl:"Actividades",trigLbl:"Desencadenante (¿qué lo causó?)",trigPh:"Ej.: discusión, buena noticia...",streakT:"Racha",days:"días",best:"Récord",compT:"Esta semana vs la anterior",thisW:"Esta semana",lastW:"Semana pasada",tagStats:"Ánimo medio por actividad",quoteT:"Cita del día",adviceT:"Consejo del día",advEmpty:"Registra tu ánimo para recibir un consejo.",
+ em:{joyeux:"Alegre",content:"Contento",calme:"Tranquilo",amoureux:"Enamorado",excite:"Emocionado",neutre:"Neutral",fatigue:"Cansado",triste:"Triste",decu:"Decepcionado",enerve:"Enfadado",anxieux:"Ansioso",malade:"Enfermo"},
+ tags:{sport:"Deporte",work:"Trabajo",sleep:"Sueño",family:"Familia",friends:"Amigos",out:"Salida",food:"Comida",study:"Estudios"},
+ q:["Cada emoción es un mensaje, no una debilidad.","Un pequeño paso al día vale más que un gran salto.","No hace falta estar bien siempre para avanzar.","Cuidarte no es egoísta.","Hasta los días grises terminan pasando."],
+ adv:{good:"Aprovecha esta energía y anota qué te hizo sentir bien para repetirlo.",neutral:"Un día tranquilo está bien. Un paseo corto o una llamada pueden alegrarlo.",low:"Sé amable contigo. Descansa, bebe agua y habla con alguien si lo necesitas.",stress:"Respira: inhala 4 segundos, retén 4, exhala 6. Repite 5 veces para calmarte."}},
+de:{loc:"de-DE",title:"Mein Stimmungstagebuch",tabJ:"Tagebuch",tabS:"Wochenstatistik",last7:"Stimmung der letzten 7 Tage",repart:"Verteilung",export:"Daten exportieren",intens:"Intensität:",del:"Löschen",cancel:"Abbrechen",save:"Speichern",settings:"Einstellungen",lang:"Sprache",dark:"Dunkelmodus",close:"Schließen",ph:"Eine Notiz zu deinem Tag...",ask:"Deine Stimmung am ",pick:"Wähle ein Gesicht!",filled:"Tage eingetragen",top:"Top-Gefühl",avg:"Ø Stimmung",none:"Keine Daten.",edit:"Bearbeiten",add:"Stimmung hinzufügen",nonote:"Keine Notiz.",noemo:"Keine Stimmung eingetragen.",layout:"Anordnung",hor:"Horizontal",ver:"Vertikal",theme:"Farbthema",tagsLbl:"Aktivitäten",trigLbl:"Auslöser (was war die Ursache?)",trigPh:"z. B. Streit, gute Nachricht...",streakT:"Serie",days:"Tage",best:"Rekord",compT:"Diese Woche vs. letzte Woche",thisW:"Diese Woche",lastW:"Letzte Woche",tagStats:"Ø Stimmung pro Aktivität",quoteT:"Zitat des Tages",adviceT:"Tipp des Tages",advEmpty:"Trage deine Stimmung ein, um einen Tipp zu erhalten.",
+ em:{joyeux:"Fröhlich",content:"Zufrieden",calme:"Ruhig",amoureux:"Verliebt",excite:"Aufgeregt",neutre:"Neutral",fatigue:"Müde",triste:"Traurig",decu:"Enttäuscht",enerve:"Wütend",anxieux:"Ängstlich",malade:"Krank"},
+ tags:{sport:"Sport",work:"Arbeit",sleep:"Schlaf",family:"Familie",friends:"Freunde",out:"Ausflug",food:"Essen",study:"Lernen"},
+ q:["Jedes Gefühl ist eine Botschaft, keine Schwäche.","Ein kleiner Schritt pro Tag ist besser als ein großer Sprung.","Du musst nicht immer okay sein, um voranzukommen.","Auf sich selbst zu achten ist nicht egoistisch.","Auch graue Tage gehen vorbei."],
+ adv:{good:"Genieße diese Energie und notiere, was dir guttat, um es zu wiederholen.",neutral:"Ein ruhiger Tag ist völlig in Ordnung. Ein Spaziergang oder ein Anruf kann ihn aufhellen.",low:"Sei sanft zu dir. Ruh dich aus, trink Wasser und sprich mit jemandem, wenn du magst.",stress:"Atme: 4 Sekunden ein, 4 halten, 6 aus. Fünfmal wiederholen, um dich zu beruhigen."}},
+it:{loc:"it-IT",title:"Il mio Diario delle Emozioni",tabJ:"Diario",tabS:"Statistiche settimanali",last7:"Umore degli ultimi 7 giorni",repart:"Ripartizione",export:"Esporta i miei dati",intens:"Intensità:",del:"Elimina",cancel:"Annulla",save:"Salva",settings:"Impostazioni",lang:"Lingua",dark:"Modalità scura",close:"Chiudi",ph:"Una nota sulla tua giornata...",ask:"Il tuo umore il ",pick:"Scegli una faccia!",filled:"giorni compilati",top:"Emozione n°1",avg:"Umore medio",none:"Nessun dato.",edit:"Modifica",add:"Aggiungi umore",nonote:"Nessuna nota.",noemo:"Nessun umore registrato.",layout:"Disposizione",hor:"Orizzontale",ver:"Verticale",theme:"Tema colore",tagsLbl:"Attività",trigLbl:"Fattore scatenante (cosa l'ha causato?)",trigPh:"Es.: litigio, buona notizia...",streakT:"Serie",days:"giorni",best:"Record",compT:"Questa settimana vs la scorsa",thisW:"Questa settimana",lastW:"Settimana scorsa",tagStats:"Umore medio per attività",quoteT:"Citazione del giorno",adviceT:"Consiglio del giorno",advEmpty:"Registra il tuo umore per ricevere un consiglio.",
+ em:{joyeux:"Gioioso",content:"Contento",calme:"Calmo",amoureux:"Innamorato",excite:"Entusiasta",neutre:"Neutro",fatigue:"Stanco",triste:"Triste",decu:"Deluso",enerve:"Arrabbiato",anxieux:"Ansioso",malade:"Malato"},
+ tags:{sport:"Sport",work:"Lavoro",sleep:"Sonno",family:"Famiglia",friends:"Amici",out:"Uscita",food:"Pasti",study:"Studio"},
+ q:["Ogni emozione è un messaggio, non una debolezza.","Un piccolo passo al giorno vale più di un grande salto.","Non devi stare bene sempre per andare avanti.","Prendersi cura di sé non è egoismo.","Anche i giorni grigi passano."],
+ adv:{good:"Goditi questa energia e annota cosa ti ha fatto stare bene per ripeterlo.",neutral:"Una giornata calma va benissimo. Una passeggiata o una telefonata possono rallegrarla.",low:"Sii gentile con te stesso. Riposa, bevi acqua e parlane con qualcuno se serve.",stress:"Respira: inspira 4 secondi, trattieni 4, espira 6. Ripeti 5 volte per calmarti."}},
+pt:{loc:"pt-PT",title:"Meu Diário de Emoções",tabJ:"Diário",tabS:"Estatísticas da semana",last7:"Humor dos últimos 7 dias",repart:"Distribuição",export:"Exportar os meus dados",intens:"Intensidade:",del:"Apagar",cancel:"Cancelar",save:"Guardar",settings:"Definições",lang:"Idioma",dark:"Modo escuro",close:"Fechar",ph:"Uma nota sobre o teu dia...",ask:"O teu humor em ",pick:"Escolhe uma cara!",filled:"dias preenchidos",top:"Emoção n.º 1",avg:"Humor médio",none:"Sem dados.",edit:"Editar",add:"Adicionar humor",nonote:"Sem nota.",noemo:"Nenhum humor registado.",layout:"Disposição",hor:"Horizontal",ver:"Vertical",theme:"Tema de cor",tagsLbl:"Atividades",trigLbl:"Gatilho (o que causou isto?)",trigPh:"Ex.: discussão, boa notícia...",streakT:"Sequência",days:"dias",best:"Recorde",compT:"Esta semana vs a anterior",thisW:"Esta semana",lastW:"Semana passada",tagStats:"Humor médio por atividade",quoteT:"Citação do dia",adviceT:"Conselho do dia",advEmpty:"Regista o teu humor para receber um conselho.",
+ em:{joyeux:"Alegre",content:"Contente",calme:"Calmo",amoureux:"Apaixonado",excite:"Animado",neutre:"Neutro",fatigue:"Cansado",triste:"Triste",decu:"Desiludido",enerve:"Zangado",anxieux:"Ansioso",malade:"Doente"},
+ tags:{sport:"Desporto",work:"Trabalho",sleep:"Sono",family:"Família",friends:"Amigos",out:"Saída",food:"Refeição",study:"Estudos"},
+ q:["Cada emoção é uma mensagem, não uma fraqueza.","Um pequeno passo por dia vale mais do que um grande salto.","Não precisas de estar bem sempre para avançar.","Cuidar de ti não é egoísmo.","Até os dias cinzentos acabam por passar."],
+ adv:{good:"Aproveita esta energia e anota o que te fez bem para repetir.",neutral:"Um dia calmo é ótimo. Um passeio curto ou uma chamada podem animá-lo.",low:"Sê gentil contigo. Descansa, bebe água e fala com alguém se precisares.",stress:"Respira: inspira 4 segundos, segura 4, expira 6. Repete 5 vezes para acalmar."}},
+ar:{loc:"ar",title:"يوميات مشاعري",tabJ:"اليوميات",tabS:"إحصائيات الأسبوع",last7:"المزاج خلال آخر 7 أيام",repart:"التوزيع",export:"تصدير بياناتي",intens:"الشدة:",del:"حذف",cancel:"إلغاء",save:"حفظ",settings:"الإعدادات",lang:"اللغة",dark:"الوضع الداكن",close:"إغلاق",ph:"ملاحظة عن يومك...",ask:"مزاجك يوم ",pick:"اختر وجهاً!",filled:"أيام مسجلة",top:"أكثر شعور",avg:"متوسط المزاج",none:"لا توجد بيانات.",edit:"تعديل",add:"إضافة المزاج",nonote:"لا توجد ملاحظة.",noemo:"لم يُسجَّل مزاج.",layout:"التخطيط",hor:"أفقي",ver:"عمودي",theme:"سمة الألوان",tagsLbl:"الأنشطة",trigLbl:"المحفّز (ما السبب؟)",trigPh:"مثال: خلاف، خبر سار...",streakT:"سلسلة الأيام",days:"أيام",best:"الأفضل",compT:"هذا الأسبوع مقابل الماضي",thisW:"هذا الأسبوع",lastW:"الأسبوع الماضي",tagStats:"متوسط المزاج حسب النشاط",quoteT:"اقتباس اليوم",adviceT:"نصيحة اليوم",advEmpty:"سجّل مزاجك لتحصل على نصيحة مناسبة.",
+ em:{joyeux:"مبتهج",content:"سعيد",calme:"هادئ",amoureux:"واقع في الحب",excite:"متحمس",neutre:"محايد",fatigue:"متعب",triste:"حزين",decu:"محبط",enerve:"غاضب",anxieux:"قلق",malade:"مريض"},
+ tags:{sport:"رياضة",work:"عمل",sleep:"نوم",family:"عائلة",friends:"أصدقاء",out:"نزهة",food:"طعام",study:"دراسة"},
+ q:["كل شعور رسالة وليس ضعفاً.","خطوة صغيرة كل يوم خير من قفزة كبيرة.","لا يلزمك أن تكون بخير دائماً لتتقدم.","الاهتمام بنفسك ليس أنانية.","حتى الأيام الرمادية تمر."],
+ adv:{good:"استمتع بهذه الطاقة ودوّن ما أسعدك لتكرره.",neutral:"اليوم الهادئ لا بأس به. نزهة قصيرة أو مكالمة قد تبهجه.",low:"كن لطيفاً مع نفسك. ارتح واشرب الماء وتحدث مع أحد إن أردت.",stress:"تنفّس: شهيق 4 ثوانٍ، احبس 4، زفير 6. كرر 5 مرات لتهدأ."}}
+};
+
+const T2={
+fr:{moreT:"Plus de précisions",mor:"Matin",aft:"Après-midi",eve:"Soir",sleepL:"Sommeil",energyL:"Énergie",photoAdd:"📷 Photo",rec:"🎤 Vocal",stopRec:"⏹ Stop",rmMedia:"🗑 Retirer",newTagPh:"Nouvelle activité",weekdayT:"Humeur selon le jour",momentsT:"Humeur selon le moment",corrT:"Corrélations",corrUp:"Avec {t}, ton humeur monte de {d} point(s).",corrDown:"Avec {t}, ton humeur baisse de {d} point(s).",corrSleep:"Quand tu dors bien, ton humeur est de {a}/5 contre {b}/5 sinon.",corrNone:"Pas encore assez de données (3 entrées par activité).",bestDay:"Meilleur jour : {d}",worstDay:"Jour le plus bas : {d}",badgesT:"Badges",badgeJoy:"5 jours joyeux d'affilée",challT:"Défis de la semaine",ch1:"Remplis 5 jours",ch2:"Écris une note 3 jours",ch3:"Fais une sortie",ch4:"2 séances de sport",memT:"Souvenir",memYear:"Il y a 1 an",memMonth:"Il y a 1 mois",m_good:"Super énergie aujourd'hui ! Continue comme ça 🎉",m_neutral:"Une journée tranquille, je suis là avec toi 🙂",m_low:"Courage, je reste à tes côtés. Un pas après l'autre 💜",m_stress:"Respire, on y va doucement ensemble 🌬️",m_none:"Salut ! Dis-moi comment tu te sens aujourd'hui 👋"},
+en:{moreT:"More details",mor:"Morning",aft:"Afternoon",eve:"Evening",sleepL:"Sleep",energyL:"Energy",photoAdd:"📷 Photo",rec:"🎤 Voice",stopRec:"⏹ Stop",rmMedia:"🗑 Remove",newTagPh:"New activity",weekdayT:"Mood by weekday",momentsT:"Mood by time of day",corrT:"Correlations",corrUp:"With {t}, your mood goes up by {d} point(s).",corrDown:"With {t}, your mood goes down by {d} point(s).",corrSleep:"When you sleep well, your mood is {a}/5 versus {b}/5 otherwise.",corrNone:"Not enough data yet (3 entries per activity).",bestDay:"Best day: {d}",worstDay:"Lowest day: {d}",badgesT:"Badges",badgeJoy:"5 joyful days in a row",challT:"Weekly challenges",ch1:"Fill in 5 days",ch2:"Write a note on 3 days",ch3:"Go on an outing",ch4:"2 sport sessions",memT:"Memory",memYear:"1 year ago",memMonth:"1 month ago",m_good:"Great energy today! Keep it up 🎉",m_neutral:"A quiet day, I'm right here with you 🙂",m_low:"Hang in there, I'm by your side. One step at a time 💜",m_stress:"Breathe, we'll take it slowly together 🌬️",m_none:"Hi! Tell me how you feel today 👋"},
+es:{moreT:"Más detalles",mor:"Mañana",aft:"Tarde",eve:"Noche",sleepL:"Sueño",energyL:"Energía",photoAdd:"📷 Foto",rec:"🎤 Voz",stopRec:"⏹ Parar",rmMedia:"🗑 Quitar",newTagPh:"Nueva actividad",weekdayT:"Ánimo según el día",momentsT:"Ánimo según el momento",corrT:"Correlaciones",corrUp:"Con {t}, tu ánimo sube {d} punto(s).",corrDown:"Con {t}, tu ánimo baja {d} punto(s).",corrSleep:"Cuando duermes bien, tu ánimo es {a}/5 frente a {b}/5.",corrNone:"Aún no hay datos suficientes (3 entradas por actividad).",bestDay:"Mejor día: {d}",worstDay:"Día más bajo: {d}",badgesT:"Insignias",badgeJoy:"5 días alegres seguidos",challT:"Retos de la semana",ch1:"Rellena 5 días",ch2:"Escribe una nota 3 días",ch3:"Haz una salida",ch4:"2 sesiones de deporte",memT:"Recuerdo",memYear:"Hace 1 año",memMonth:"Hace 1 mes",m_good:"¡Qué buena energía hoy! Sigue así 🎉",m_neutral:"Un día tranquilo, estoy contigo 🙂",m_low:"Ánimo, estoy a tu lado. Paso a paso 💜",m_stress:"Respira, vamos despacio juntos 🌬️",m_none:"¡Hola! Cuéntame cómo te sientes hoy 👋"},
+de:{moreT:"Mehr Details",mor:"Morgens",aft:"Nachmittags",eve:"Abends",sleepL:"Schlaf",energyL:"Energie",photoAdd:"📷 Foto",rec:"🎤 Sprache",stopRec:"⏹ Stopp",rmMedia:"🗑 Entfernen",newTagPh:"Neue Aktivität",weekdayT:"Stimmung nach Wochentag",momentsT:"Stimmung nach Tageszeit",corrT:"Zusammenhänge",corrUp:"Mit {t} steigt deine Stimmung um {d} Punkt(e).",corrDown:"Mit {t} sinkt deine Stimmung um {d} Punkt(e).",corrSleep:"Wenn du gut schläfst, liegt deine Stimmung bei {a}/5, sonst bei {b}/5.",corrNone:"Noch zu wenig Daten (3 Einträge pro Aktivität).",bestDay:"Bester Tag: {d}",worstDay:"Schwächster Tag: {d}",badgesT:"Abzeichen",badgeJoy:"5 fröhliche Tage in Folge",challT:"Wochenchallenges",ch1:"Trage 5 Tage ein",ch2:"Schreibe an 3 Tagen eine Notiz",ch3:"Mach einen Ausflug",ch4:"2 Sporteinheiten",memT:"Erinnerung",memYear:"Vor 1 Jahr",memMonth:"Vor 1 Monat",m_good:"Tolle Energie heute! Weiter so 🎉",m_neutral:"Ein ruhiger Tag, ich bin bei dir 🙂",m_low:"Kopf hoch, ich bin an deiner Seite. Schritt für Schritt 💜",m_stress:"Atme durch, wir gehen es langsam an 🌬️",m_none:"Hallo! Sag mir, wie es dir heute geht 👋"},
+it:{moreT:"Più dettagli",mor:"Mattina",aft:"Pomeriggio",eve:"Sera",sleepL:"Sonno",energyL:"Energia",photoAdd:"📷 Foto",rec:"🎤 Vocale",stopRec:"⏹ Stop",rmMedia:"🗑 Rimuovi",newTagPh:"Nuova attività",weekdayT:"Umore per giorno",momentsT:"Umore per momento",corrT:"Correlazioni",corrUp:"Con {t}, il tuo umore sale di {d} punto/i.",corrDown:"Con {t}, il tuo umore scende di {d} punto/i.",corrSleep:"Quando dormi bene, il tuo umore è {a}/5 contro {b}/5.",corrNone:"Dati ancora insufficienti (3 voci per attività).",bestDay:"Giorno migliore: {d}",worstDay:"Giorno più basso: {d}",badgesT:"Badge",badgeJoy:"5 giorni felici di fila",challT:"Sfide della settimana",ch1:"Compila 5 giorni",ch2:"Scrivi una nota per 3 giorni",ch3:"Fai un'uscita",ch4:"2 sessioni di sport",memT:"Ricordo",memYear:"1 anno fa",memMonth:"1 mese fa",m_good:"Che energia oggi! Continua così 🎉",m_neutral:"Una giornata tranquilla, sono qui con te 🙂",m_low:"Coraggio, sono al tuo fianco. Un passo alla volta 💜",m_stress:"Respira, andiamo piano insieme 🌬️",m_none:"Ciao! Dimmi come ti senti oggi 👋"},
+pt:{moreT:"Mais detalhes",mor:"Manhã",aft:"Tarde",eve:"Noite",sleepL:"Sono",energyL:"Energia",photoAdd:"📷 Foto",rec:"🎤 Voz",stopRec:"⏹ Parar",rmMedia:"🗑 Remover",newTagPh:"Nova atividade",weekdayT:"Humor por dia",momentsT:"Humor por momento",corrT:"Correlações",corrUp:"Com {t}, o teu humor sobe {d} ponto(s).",corrDown:"Com {t}, o teu humor desce {d} ponto(s).",corrSleep:"Quando dormes bem, o teu humor é {a}/5 contra {b}/5.",corrNone:"Ainda sem dados suficientes (3 registos por atividade).",bestDay:"Melhor dia: {d}",worstDay:"Dia mais baixo: {d}",badgesT:"Medalhas",badgeJoy:"5 dias alegres seguidos",challT:"Desafios da semana",ch1:"Preenche 5 dias",ch2:"Escreve uma nota em 3 dias",ch3:"Faz uma saída",ch4:"2 sessões de desporto",memT:"Memória",memYear:"Há 1 ano",memMonth:"Há 1 mês",m_good:"Que energia hoje! Continua assim 🎉",m_neutral:"Um dia tranquilo, estou contigo 🙂",m_low:"Coragem, estou ao teu lado. Um passo de cada vez 💜",m_stress:"Respira, vamos devagar juntos 🌬️",m_none:"Olá! Diz-me como te sentes hoje 👋"},
+ar:{moreT:"مزيد من التفاصيل",mor:"الصباح",aft:"بعد الظهر",eve:"المساء",sleepL:"النوم",energyL:"الطاقة",photoAdd:"📷 صورة",rec:"🎤 صوت",stopRec:"⏹ إيقاف",rmMedia:"🗑 إزالة",newTagPh:"نشاط جديد",weekdayT:"المزاج حسب اليوم",momentsT:"المزاج حسب الوقت",corrT:"الارتباطات",corrUp:"مع {t} يرتفع مزاجك بمقدار {d} نقطة.",corrDown:"مع {t} ينخفض مزاجك بمقدار {d} نقطة.",corrSleep:"عندما تنام جيداً مزاجك {a}/5 مقابل {b}/5 غير ذلك.",corrNone:"لا توجد بيانات كافية بعد (3 تسجيلات لكل نشاط).",bestDay:"أفضل يوم: {d}",worstDay:"أدنى يوم: {d}",badgesT:"الشارات",badgeJoy:"5 أيام مبهجة متتالية",challT:"تحديات الأسبوع",ch1:"سجّل 5 أيام",ch2:"اكتب ملاحظة في 3 أيام",ch3:"اخرج في نزهة",ch4:"حصتان رياضيتان",memT:"ذكرى",memYear:"قبل سنة",memMonth:"قبل شهر",m_good:"طاقة رائعة اليوم! واصل 🎉",m_neutral:"يوم هادئ، أنا معك 🙂",m_low:"تشجّع، أنا بجانبك. خطوة خطوة 💜",m_stress:"تنفّس، سنمضي ببطء معاً 🌬️",m_none:"مرحباً! أخبرني كيف تشعر اليوم 👋"}
+};
+
+const T3={
+fr:{modeT:"Apparence",mLight:"Clair",mDark:"Sombre",mSys:"Système",mTime:"Auto (heure)",fontT:"Police",fRound:"Arrondie",fHand:"Manuscrite",fSober:"Sobre",fSerif:"Classique",sizeT:"Taille du texte",hcT:"Contraste élevé",ambT:"Ambiance saisonnière",ambOff:"Désactivée",ambOn:"Activée",tabC:"Graphiques",unlockB:"Nouveau badge débloqué !",unlockC:"Défi réussi !",curveT:"Courbe d'humeur (21 jours)",pixT:"Year in Pixels",ringsT:"Anneaux de progression",heatT:"Carte de chaleur (20 semaines)",wheelT:"Roue des émotions",total:"Total"},
+en:{modeT:"Appearance",mLight:"Light",mDark:"Dark",mSys:"System",mTime:"Auto (time)",fontT:"Font",fRound:"Rounded",fHand:"Handwritten",fSober:"Plain",fSerif:"Classic",sizeT:"Text size",hcT:"High contrast",ambT:"Seasonal ambience",ambOff:"Off",ambOn:"On",tabC:"Charts",unlockB:"New badge unlocked!",unlockC:"Challenge complete!",curveT:"Mood curve (21 days)",pixT:"Year in Pixels",ringsT:"Progress rings",heatT:"Heatmap (20 weeks)",wheelT:"Emotion wheel",total:"Total"},
+es:{modeT:"Apariencia",mLight:"Claro",mDark:"Oscuro",mSys:"Sistema",mTime:"Auto (hora)",fontT:"Fuente",fRound:"Redondeada",fHand:"Manuscrita",fSober:"Sobria",fSerif:"Clásica",sizeT:"Tamaño del texto",hcT:"Alto contraste",ambT:"Ambiente estacional",ambOff:"Desactivado",ambOn:"Activado",tabC:"Gráficos",unlockB:"¡Nueva insignia desbloqueada!",unlockC:"¡Reto superado!",curveT:"Curva de ánimo (21 días)",pixT:"Year in Pixels",ringsT:"Anillos de progreso",heatT:"Mapa de calor (20 semanas)",wheelT:"Rueda de emociones",total:"Total"},
+de:{modeT:"Darstellung",mLight:"Hell",mDark:"Dunkel",mSys:"System",mTime:"Auto (Uhrzeit)",fontT:"Schriftart",fRound:"Rund",fHand:"Handschrift",fSober:"Schlicht",fSerif:"Klassisch",sizeT:"Textgröße",hcT:"Hoher Kontrast",ambT:"Saisonale Stimmung",ambOff:"Aus",ambOn:"An",tabC:"Diagramme",unlockB:"Neues Abzeichen!",unlockC:"Challenge geschafft!",curveT:"Stimmungskurve (21 Tage)",pixT:"Year in Pixels",ringsT:"Fortschrittsringe",heatT:"Heatmap (20 Wochen)",wheelT:"Gefühlsrad",total:"Gesamt"},
+it:{modeT:"Aspetto",mLight:"Chiaro",mDark:"Scuro",mSys:"Sistema",mTime:"Auto (orario)",fontT:"Carattere",fRound:"Arrotondato",fHand:"Scritto a mano",fSober:"Sobrio",fSerif:"Classico",sizeT:"Dimensione testo",hcT:"Alto contrasto",ambT:"Atmosfera stagionale",ambOff:"Disattivata",ambOn:"Attiva",tabC:"Grafici",unlockB:"Nuovo badge sbloccato!",unlockC:"Sfida completata!",curveT:"Curva dell'umore (21 giorni)",pixT:"Year in Pixels",ringsT:"Anelli di progresso",heatT:"Mappa di calore (20 settimane)",wheelT:"Ruota delle emozioni",total:"Totale"},
+pt:{modeT:"Aparência",mLight:"Claro",mDark:"Escuro",mSys:"Sistema",mTime:"Auto (hora)",fontT:"Tipo de letra",fRound:"Arredondada",fHand:"Manuscrita",fSober:"Sóbria",fSerif:"Clássica",sizeT:"Tamanho do texto",hcT:"Alto contraste",ambT:"Ambiente sazonal",ambOff:"Desligado",ambOn:"Ligado",tabC:"Gráficos",unlockB:"Nova medalha desbloqueada!",unlockC:"Desafio concluído!",curveT:"Curva de humor (21 dias)",pixT:"Year in Pixels",ringsT:"Anéis de progresso",heatT:"Mapa de calor (20 semanas)",wheelT:"Roda das emoções",total:"Total"},
+ar:{modeT:"المظهر",mLight:"فاتح",mDark:"داكن",mSys:"النظام",mTime:"تلقائي (الوقت)",fontT:"الخط",fRound:"مستدير",fHand:"بخط اليد",fSober:"بسيط",fSerif:"كلاسيكي",sizeT:"حجم النص",hcT:"تباين عالٍ",ambT:"أجواء الفصول",ambOff:"معطّل",ambOn:"مفعّل",tabC:"الرسوم",unlockB:"شارة جديدة!",unlockC:"تم إنجاز التحدي!",curveT:"منحنى المزاج (21 يوماً)",pixT:"Year in Pixels",ringsT:"حلقات التقدم",heatT:"خريطة حرارية (20 أسبوعاً)",wheelT:"عجلة المشاعر",total:"المجموع"}
+};
+const EM={
+ joyeux:{c:"#FFD93D",v:5,g:"good",eye:"open",m:"M30 60 Q50 85 70 60"},
+ content:{c:"#9BE564",v:4,g:"good",eye:"open",m:"M32 62 Q50 76 68 62"},
+ calme:{c:"#7FD6E8",v:4,g:"good",eye:"closed",m:"M34 64 Q50 72 66 64"},
+ amoureux:{c:"#FF8FB1",v:5,g:"good",eye:"heart",m:"M32 62 Q50 80 68 62"},
+ excite:{c:"#FFA94D",v:5,g:"good",eye:"big",m:"M30 58 Q50 92 70 58 Z"},
+ neutre:{c:"#C9C9D6",v:3,g:"neutral",eye:"open",m:"M35 68 L65 68"},
+ fatigue:{c:"#B79CED",v:2,g:"low",eye:"sleepy",m:"M36 68 Q50 64 64 68"},
+ triste:{c:"#6C9EFF",v:1,g:"low",eye:"open",m:"M32 72 Q50 56 68 72",tear:1},
+ decu:{c:"#8FA3B8",v:2,g:"low",eye:"open",m:"M35 70 Q50 60 65 70"},
+ enerve:{c:"#FF5A5A",v:1,g:"stress",eye:"angry",m:"M34 70 Q50 58 66 70"},
+ anxieux:{c:"#7ED6A8",v:2,g:"stress",eye:"big",m:"M32 68 Q40 62 46 68 T60 68 T68 68"},
+ malade:{c:"#A8C256",v:2,g:"low",eye:"sleepy",m:"M34 68 Q42 62 50 68 T66 68"}};
+const TAGS={sport:"🏃",work:"💼",sleep:"🛌",family:"👨‍👩‍👧",friends:"🧑‍🤝‍🧑",out:"🌳",food:"🍽️",study:"📚"};
+function face(k,ears){
+ const e=EM[k];let eyes="";const L=[35,65];
+ if(e.eye=="open")eyes=L.map(x=>`<circle cx="${x}" cy="42" r="5" fill="#222"/>`).join("");
+ if(e.eye=="big")eyes=L.map(x=>`<circle cx="${x}" cy="42" r="8" fill="#fff" stroke="#222" stroke-width="2"/><circle cx="${x}" cy="42" r="3.5" fill="#222"/>`).join("");
+ if(e.eye=="closed")eyes=L.map(x=>`<path d="M${x-7} 42 Q${x} 49 ${x+7} 42" stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"/>`).join("");
+ if(e.eye=="sleepy")eyes=L.map(x=>`<path d="M${x-7} 44 L${x+7} 44" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>`).join("");
+ if(e.eye=="heart")eyes=L.map(x=>`<path d="M${x} 50 C${x-12} 40 ${x-6} 33 ${x} 40 C${x+6} 33 ${x+12} 40 ${x} 50Z" fill="#d81b60"/>`).join("");
+ if(e.eye=="angry")eyes=L.map(x=>`<circle cx="${x}" cy="45" r="4.5" fill="#222"/>`).join("")+`<path d="M26 32 L43 40 M74 32 L57 40" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>`;
+ const tear=e.tear?`<path d="M28 52 Q24 62 28 64 Q32 62 28 52Z" fill="#bfe0ff"/>`:"";
+ const ch=(k=="amoureux"||k=="joyeux")?`<circle cx="22" cy="58" r="5" fill="#ff7a9c" opacity=".5"/><circle cx="78" cy="58" r="5" fill="#ff7a9c" opacity=".5"/>`:"";
+ const ear=ears?`<circle cx="22" cy="18" r="13" fill="${e.c}" stroke="#0002" stroke-width="3"/><circle cx="78" cy="18" r="13" fill="${e.c}" stroke="#0002" stroke-width="3"/>`:"";
+ return `<svg viewBox="0 0 100 100">${ear}<circle cx="50" cy="50" r="46" fill="${e.c}" stroke="#0002" stroke-width="3"/>${eyes}${ch}<path d="${e.m}" stroke="#222" stroke-width="3.5" fill="${e.m.includes("Z")?"#fff":"none"}" stroke-linecap="round" stroke-linejoin="round"/>${tear}</svg>`;
+}
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const kd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const esc=s=>(s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+let data=JSON.parse(localStorage.getItem("emo2")||"{}");
+let custom=JSON.parse(localStorage.getItem("emoTags")||"[]");
+let _s=JSON.parse(localStorage.getItem("emoSet")||"{}");if(_s.dark&&!_s.mode)_s.mode="dark";
+let S=Object.assign({lang:"fr",mode:"light",layout:"h",theme:"violet",font:"sober",size:"1",hc:false,amb:"on"},_s);
+let animStrip=true;
+const persist=()=>{try{localStorage.setItem("emo2",JSON.stringify(data));return true}catch(e){alert("Storage full – remove a photo or voice note.");return false}};
+const tr=()=>Object.assign({},T.en,T2.en,T3.en,T[S.lang]||{},T2[S.lang]||{},T3[S.lang]||{});
+const fill=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]);
+const wd=d=>d.toLocaleDateString(tr().loc,{weekday:"short"});
+const fmt=k=>new Date(k+"T12:00").toLocaleDateString(tr().loc,{day:"numeric",month:"long"});
+const todayK=kd(new Date());
+const PARTS=["mor","aft","eve"],PI={mor:"🌅",aft:"☀️",eve:"🌙"};
+let selKey=todayK,selEmo=null,selTags=[],selParts={},selPhoto=null,selAudio=null;
+const scoreFace=a=>a>=4.5?"joyeux":a>=3.5?"content":a>=2.5?"neutre":a>=1.5?"decu":"triste";
+const big=k=>face(k).replace("<svg",'<svg style="width:50px;height:50px"');
+function allTags(){const r={};Object.keys(TAGS).forEach(t=>r[t]={icon:TAGS[t],name:tr().tags[t]});custom.forEach(c=>r[c.id]={icon:c.icon,name:c.name,custom:1});return r}
+const tinfo=t=>allTags()[t]||{icon:"🏷️",name:t};
+const tagsHtml=e=>(e.tags||[]).map(t=>tinfo(t).icon).join(" ");
+
+function applySettings(){
+ localStorage.setItem("emoSet",JSON.stringify(S));
+ applyLook();
+ document.documentElement.lang=S.lang;
+ document.documentElement.dir=S.lang=="ar"?"rtl":"ltr";
+ $("strip").classList.toggle("v",S.layout=="v");$("chart").classList.toggle("v",S.layout=="v");
+ document.querySelectorAll("[data-i]").forEach(el=>{const v=tr()[el.dataset.i];if(v!==undefined)el.textContent=v});
+ $("note").placeholder=tr().ph;$("trig").placeholder=tr().trigPh;$("ntN").placeholder=tr().newTagPh;
+ $("lang").value=S.lang;$("mode").value=S.mode;$("font").value=S.font;$("size").value=S.size;$("hc").checked=S.hc;$("amb2").value=S.amb;animStrip=true;ambience();$("layout").value=S.layout;$("theme").value=S.theme;
+ renderAll();
+}
+function applyLook(){
+ const h=new Date().getHours();
+ const dark=S.mode=="dark"||(S.mode=="system"&&matchMedia("(prefers-color-scheme: dark)").matches)||(S.mode=="time"&&(h>=20||h<7));
+ document.body.classList.toggle("dark",dark);document.body.classList.toggle("hc",!!S.hc);
+ document.body.dataset.theme=S.theme;document.body.dataset.font=S.font;document.body.style.zoom=S.size;
+}
+setInterval(applyLook,60000);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyLook);
+function ambience(){
+ const a=$("amb");a.innerHTML="";
+ if(S.amb!=="on"||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const m=new Date().getMonth(),ic=(m<2||m==11)?"❄️":m<5?"🌸":m<8?"✨":"🍂";
+ for(let i=0;i<22;i++){const e=document.createElement("span");e.textContent=ic;e.style.cssText=`left:${Math.random()*100}%;font-size:${12+Math.random()*14}px;animation-duration:${8+Math.random()*10}s;animation-delay:${-Math.random()*14}s`;a.appendChild(e)}
+}
+function renderAll(){renderQuote();renderMemory();renderStrip();showDetail(selKey);renderStats();renderStreakBadge();renderCharts()}
+
+function renderQuote(){
+ const d=new Date(),n=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);
+ const q=tr().q[n%tr().q.length];
+ const te=data[todayK],e=data[selKey]||te;
+ const adv=e?tr().adv[EM[e.emo].g]:tr().advEmpty;
+ const sc=streakInfo().cur;
+ const msg=tr()["m_"+(te?EM[te.emo].g:"none")]+(sc>=3?" 🔥"+sc:"");
+ $("qc").innerHTML=`<div class="mq"><div class="mas">${face(te?te.emo:"content",true)}</div><div class="bub">${msg}</div></div><strong>💬 ${tr().quoteT}</strong><q>${q}</q><strong>💡 ${tr().adviceT}</strong><div>${adv}</div>`;
+}
+function renderMemory(){
+ const c=[[tr().memYear,d=>d.setFullYear(d.getFullYear()-1)],[tr().memMonth,d=>d.setMonth(d.getMonth()-1)]];
+ for(const [lab,f] of c){const d=new Date();f(d);const e=data[kd(d)];
+  if(e){$("mem").innerHTML=`<strong>🕰️ ${tr().memT} · ${lab}</strong><div style="display:flex;gap:10px;align-items:center;margin-top:6px">${big(e.emo)}<div><b>${tr().em[e.emo]}</b>${e.note?"<br>"+esc(e.note):""}</div></div>`;$("mem").classList.remove("hide");return}}
+ $("mem").classList.add("hide");
+}
+function renderStrip(){
+ let h="";
+ for(let i=59;i>=-3;i--){
+  const d=new Date();d.setDate(d.getDate()-i);const k=kd(d),e=data[k];
+  const pts=e&&e.parts&&PARTS.some(p=>e.parts[p])?`<div class="pt">${PARTS.filter(p=>e.parts[p]).map(p=>face(e.parts[p])).join("")}</div>`:"";
+  const ic=e?tagsHtml(e)+(e.photo?" 📷":"")+(e.audio?" 🎤":""):"";
+  h+=`<div class="day ${k==todayK?"today":""} ${k==selKey?"sel":""} ${e?"has":""}" data-k="${k}" style="${e?`--ec:${EM[e.emo].c};`:""}--dl:${Math.min(Math.abs(i)*22,600)}ms"><div class="hd"><div class="dn">${wd(d)}</div><div class="dd">${d.getDate()}/${d.getMonth()+1}</div></div>${e?face(e.emo)+`<div class="bd"><div class="lb">${tr().em[e.emo]} · ${e.int}/5</div>${pts}`+(ic.trim()?`<div class="tg">${ic}</div>`:"")+(e.note?`<div class="nt">${esc(e.note)}</div>`:"")+"</div>":'<div class="ph">+</div>'}</div>`;
+ }
+ const sc=$("strip").scrollLeft,st=$("strip").scrollTop;$("strip").classList.toggle("anim",animStrip);animStrip=false;$("strip").innerHTML=h;
+ document.querySelectorAll(".day").forEach(el=>el.onclick=()=>{selKey=el.dataset.k;renderStrip();showDetail(selKey);renderQuote()});
+ if(sc||st){$("strip").scrollLeft=sc;$("strip").scrollTop=st}else{const t=document.querySelector(".day.today");if(t)t.scrollIntoView({inline:"center",block:"nearest"})}
+}
+function showDetail(k){
+ const e=data[k];let x="";
+ if(e){
+  if((e.tags||[]).length)x+=`<div style="margin-top:6px">${e.tags.map(t=>`<span class="chip on">${tinfo(t).icon} ${esc(tinfo(t).name)}</span>`).join(" ")}</div>`;
+  if(e.trigger)x+=`<div style="margin-top:6px">⚡ ${esc(e.trigger)}</div>`;
+  if(e.parts&&PARTS.some(p=>e.parts[p]))x+=`<div class="pt" style="margin-top:6px">${PARTS.filter(p=>e.parts[p]).map(p=>`${PI[p]} <span style="font-size:12px">${tr()[p]}</span> ${face(e.parts[p])}`).join(" &nbsp; ")}</div>`;
+  if(e.sleep||e.energy)x+=`<div style="margin-top:6px">${e.sleep?`🛌 ${tr().sleepL} ${e.sleep}/5`:""} ${e.energy?`&nbsp; ⚡ ${tr().energyL} ${e.energy}/5`:""}</div>`;
+  x+=`<div class="full">${esc(e.note)||"<em>"+tr().nonote+"</em>"}</div>`;
+  if(e.photo||e.audio)x+=`<div class="mediaD">${e.photo?`<img src="${e.photo}">`:""}${e.audio?`<audio controls src="${e.audio}"></audio>`:""}</div>`;
+ }
+ $("detail").innerHTML=`<div class="dcard">${e?face(e.emo):'<div class="ph" style="margin:0">+</div>'}<div class="tx"><h3>${fmt(k)}</h3>${e?`<strong>${tr().em[e.emo]} · ${e.int}/5</strong>${x}`:`<em>${tr().noemo}</em>`}</div><button class="b" id="editBtn">✏️ ${e?tr().edit:tr().add}</button></div>`;
+ $("editBtn").onclick=()=>openDay(k);
+}
+function renderChips(){
+ $("chips").innerHTML=Object.entries(allTags()).map(([t,i])=>`<span class="chip ${selTags.includes(t)?"on":""}" data-t="${t}">${i.icon} ${esc(i.name)}${i.custom?`<span class="x" data-x="${t}">×</span>`:""}</span>`).join("");
+ document.querySelectorAll(".chip[data-t]").forEach(el=>el.onclick=ev=>{
+  if(ev.target.dataset.x){custom=custom.filter(c=>c.id!=ev.target.dataset.x);selTags=selTags.filter(x=>x!=ev.target.dataset.x);localStorage.setItem("emoTags",JSON.stringify(custom));renderChips();return}
+  const t=el.dataset.t;selTags=selTags.includes(t)?selTags.filter(x=>x!=t):[...selTags,t];el.classList.toggle("on")});
+}
+$("ntB").onclick=()=>{const n=$("ntN").value.trim();if(!n)return;custom.push({id:"c"+Date.now(),icon:$("ntI").value.trim()||"🏷️",name:n});localStorage.setItem("emoTags",JSON.stringify(custom));$("ntN").value="";$("ntI").value="";renderChips()};
+function renderParts(){
+ $("partsE").innerHTML=PARTS.map(p=>`<div class="prow">${PI[p]} <b>${tr()[p]}</b><br>${Object.keys(EM).map(x=>`<span class="mini ${selParts[p]==x?"sel":""}" data-p="${p}" data-e="${x}" title="${tr().em[x]}">${face(x)}</span>`).join("")}</div>`).join("");
+ document.querySelectorAll(".mini").forEach(el=>el.onclick=()=>{const p=el.dataset.p;if(selParts[p]==el.dataset.e)delete selParts[p];else selParts[p]=el.dataset.e;renderParts()});
+}
+function mediaPrev(){$("mediaP").innerHTML=(selPhoto?`<img src="${selPhoto}" style="max-width:100%;border-radius:10px;margin-top:6px">`:"")+(selAudio?`<audio controls src="${selAudio}" style="width:100%;margin-top:6px"></audio>`:"")}
+function openDay(k){
+ selKey=k;const e=data[k];selEmo=e?e.emo:null;selTags=e&&e.tags?[...e.tags]:[];selParts=e&&e.parts?Object.assign({},e.parts):{};selPhoto=e&&e.photo||null;selAudio=e&&e.audio||null;
+ $("dtitle").textContent=tr().ask+fmt(k);
+ $("emos").innerHTML=Object.keys(EM).map(x=>`<div class="emo ${x==selEmo?"sel":""}" data-e="${x}">${face(x)}${tr().em[x]}</div>`).join("");
+ document.querySelectorAll(".emo").forEach(el=>el.onclick=()=>{selEmo=el.dataset.e;document.querySelectorAll(".emo").forEach(x=>x.classList.toggle("sel",x==el))});
+ renderChips();renderParts();mediaPrev();
+ const opts='<option value="">–</option>'+[1,2,3,4,5].map(n=>`<option value="${n}">${n}/5</option>`).join("");
+ $("sleep").innerHTML=opts;$("energy").innerHTML=opts;$("sleep").value=e&&e.sleep||"";$("energy").value=e&&e.energy||"";
+ $("more").open=!!(e&&(e.parts||e.sleep||e.energy||e.photo||e.audio));
+ $("int").value=e?e.int:3;$("iv").textContent=$("int").value;$("note").value=e?e.note:"";$("trig").value=e&&e.trigger?e.trigger:"";
+ $("dlg").showModal();
+}
+$("int").oninput=()=>$("iv").textContent=$("int").value;
+let rec=null,chunks=[],recT=null;
+function stopRecording(){if(rec&&rec.state=="recording")rec.stop()}
+$("recB").onclick=async()=>{
+ if(rec&&rec.state=="recording"){rec.stop();return}
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:true});rec=new MediaRecorder(st);chunks=[];
+  rec.ondataavailable=ev=>chunks.push(ev.data);
+  rec.onstop=()=>{clearTimeout(recT);st.getTracks().forEach(t=>t.stop());const fr=new FileReader();fr.onload=()=>{selAudio=fr.result;mediaPrev()};fr.readAsDataURL(new Blob(chunks,{type:rec.mimeType}));$("recB").textContent=tr().rec};
+  rec.start();$("recB").textContent=tr().stopRec;recT=setTimeout(stopRecording,30000)}catch(err){alert("Microphone unavailable")}
+};
+$("photoB").onclick=()=>$("photoF").click();
+$("photoF").onchange=ev=>{const f=ev.target.files[0];if(!f)return;const img=new Image(),u=URL.createObjectURL(f);img.onload=()=>{const r=Math.min(1,600/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=img.width*r;c.height=img.height*r;c.getContext("2d").drawImage(img,0,0,c.width,c.height);selPhoto=c.toDataURL("image/jpeg",.7);URL.revokeObjectURL(u);mediaPrev()};img.src=u;ev.target.value=""};
+$("rmB").onclick=()=>{selPhoto=null;selAudio=null;mediaPrev()};
+$("save").onclick=()=>{
+ if(!selEmo)return alert(tr().pick);stopRecording();
+ const o={emo:selEmo,int:+$("int").value,note:$("note").value,tags:selTags,trigger:$("trig").value};
+ if(Object.keys(selParts).length)o.parts=selParts;
+ if($("sleep").value)o.sleep=+$("sleep").value;if($("energy").value)o.energy=+$("energy").value;
+ if(selPhoto)o.photo=selPhoto;if(selAudio)o.audio=selAudio;
+ const before=gameState();const old=data[selKey];data[selKey]=o;if(!persist()){if(old)data[selKey]=old;else delete data[selKey];return}
+ const after=gameState();
+ $("dlg").close();renderAll();
+ if(after.b>before.b)celebrate(tr().unlockB);else if(after.c>before.c)celebrate(tr().unlockC);
+};
+$("del").onclick=()=>{stopRecording();delete data[selKey];persist();$("dlg").close();renderAll()};
+$("cancel").onclick=()=>{stopRecording();$("dlg").close()};
+
+function streakInfo(){
+ const keys=Object.keys(data).sort();let best=0,run=0,prev=null;
+ keys.forEach(k=>{const t=new Date(k+"T12:00").getTime();run=(prev&&Math.round((t-prev)/864e5)==1)?run+1:1;prev=t;best=Math.max(best,run)});
+ let jb=0;run=0;prev=null;
+ keys.forEach(k=>{const t=new Date(k+"T12:00").getTime();if(EM[data[k].emo].v>=4){run=(prev&&Math.round((t-prev)/864e5)==1)?run+1:1;prev=t;jb=Math.max(jb,run)}else{run=0;prev=null}});
+ const d=new Date();if(!data[kd(d)])d.setDate(d.getDate()-1);
+ let cur=0;while(data[kd(d)]){cur++;d.setDate(d.getDate()-1)}
+ return{cur,best,jb};
+}
+
+function gameState(){
+ const s=streakInfo();const b=[7,14,30,60,100,365].filter(n=>s.best>=n).length+(s.jb>=5?1:0);
+ const L=[];for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);if(data[kd(d)])L.push(data[kd(d)])}
+ const c=[L.length>=5,L.filter(e=>e.note&&e.note.trim()).length>=3,L.some(e=>(e.tags||[]).includes("out")),L.filter(e=>(e.tags||[]).includes("sport")).length>=2].filter(Boolean).length;
+ return{b,c};
+}
+function celebrate(msg){
+ const t=document.createElement("div");t.className="toast";t.textContent="🎉 "+msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200);
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const c=document.createElement("canvas");c.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:9999;width:100%;height:100%";c.width=innerWidth;c.height=innerHeight;document.body.appendChild(c);
+ const g=c.getContext("2d"),cols=["#ff5a5a","#ffd93d","#7ed6a8","#6c9eff","#ff8fb1","#b79ced"];
+ const P=Array.from({length:140},()=>({x:innerWidth/2,y:innerHeight*.6,vx:(Math.random()-.5)*14,vy:-Math.random()*16-4,s:5+Math.random()*6,c:cols[Math.random()*6|0],r:Math.random()*6,vr:(Math.random()-.5)*.4}));
+ let f=0;(function a(){g.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);g.restore()});if(++f<130)requestAnimationFrame(a);else c.remove()})();
+}
+function smooth(pts){
+ let d=`M${pts[0][0]} ${pts[0][1]}`;
+ for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+  d+=` C${p1[0]+(p2[0]-p0[0])/6} ${p1[1]+(p2[1]-p0[1])/6},${p2[0]-(p3[0]-p1[0])/6} ${p2[1]-(p3[1]-p1[1])/6},${p2[0]} ${p2[1]}`}
+ return d;
+}
+function curve(){
+ const W=600,H=230,L=30,R=14,T=16,B=26,N=21,pts=[],fs=[];let lab="",grid="";
+ const xs=i=>L+(W-L-R)*i/(N-1),ys=v=>T+(H-T-B)*(1-(v-1)/4);
+ for(let v=1;v<=5;v++)grid+=`<line x1="${L}" x2="${W-R}" y1="${ys(v)}" y2="${ys(v)}" stroke="currentColor" opacity=".12"/><text x="${L-8}" y="${ys(v)+4}" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">${v}</text>`;
+ for(let i=0;i<N;i++){const d=new Date();d.setDate(d.getDate()-(N-1-i));const e=data[kd(d)];
+  if(i%5==0||i==N-1)lab+=`<text x="${xs(i)}" y="${H-6}" font-size="10" text-anchor="middle" fill="currentColor" opacity=".6">${d.getDate()}/${d.getMonth()+1}</text>`;
+  if(e){const x=xs(i),y=ys(EM[e.emo].v);pts.push([x,y]);fs.push(face(e.emo).replace("<svg",`<svg x="${x-12}" y="${y-12}" width="24" height="24"`))}}
+ $("curve").innerHTML=pts.length?`<svg viewBox="0 0 ${W} ${H}" style="width:100%;color:var(--txt)" direction="ltr">${grid}${pts.length>1?`<path d="${smooth(pts)}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round"/>`:""}${fs.join("")}${lab}</svg>`:`<em>${tr().none}</em>`;
+}
+let gYear=new Date().getFullYear();
+function pixels(){
+ const y=gYear;let h=`<div class="pxh"><button class="b s" id="pyM" type="button">◀</button><b>${y}</b><button class="b s" id="pyP" type="button">▶</button></div><div class="px"><div></div>`;
+ for(let m=0;m<12;m++)h+=`<div class="pm">${new Date(y,m,1).toLocaleDateString(tr().loc,{month:"narrow"})}</div>`;
+ for(let d=1;d<=31;d++){h+=`<div class="pd">${d}</div>`;for(let m=0;m<12;m++){const ok=d<=new Date(y,m+1,0).getDate(),e=ok&&data[`${y}-${pad(m+1)}-${pad(d)}`];h+=`<div class="pc ${ok?"":"nx"}" ${e?`style="background:${EM[e.emo].c}" title="${d}/${m+1} ${tr().em[e.emo]}"`:""}></div>`}}
+ $("pix").innerHTML=h+"</div>";
+ $("pyM").onclick=()=>{gYear--;pixels()};$("pyP").onclick=()=>{gYear++;pixels()};
+}
+function ring(v,g,label,col){const r=30,c=2*Math.PI*r,p=Math.min(1,v/g);return `<div class="rg"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="${r}" fill="none" stroke="var(--soft)" stroke-width="9"/><circle cx="40" cy="40" r="${r}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${c*p} ${c}" transform="rotate(-90 40 40)"/><text x="40" y="45" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">${Math.min(v,g)}/${g}</text></svg><small>${label}</small></div>`}
+function rings(){
+ const s=streakInfo(),next=[7,14,30,60,100,365].find(n=>n>s.cur)||365;
+ const L=[];for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);if(data[kd(d)])L.push(data[kd(d)])}
+ const tg=t=>L.filter(e=>(e.tags||[]).includes(t)).length;
+ $("rings").innerHTML=ring(s.cur,next,"🔥 "+tr().streakT,"#ff7a3c")+ring(L.length,5,tr().ch1,"#7c5cff")+ring(L.filter(e=>e.note&&e.note.trim()).length,3,tr().ch2,"#2fa84f")+ring(tg("out"),1,tr().ch3,"#0e8fd1")+ring(tg("sport"),2,tr().ch4,"#e0568f");
+}
+function heat(){
+ const t=new Date();t.setHours(12);const mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7)-19*7);let cells="";
+ for(let c=0;c<20;c++)for(let r=0;r<7;r++){const d=new Date(mon);d.setDate(mon.getDate()+c*7+r);const k=kd(d),e=data[k],fut=d>t;
+  cells+=`<i class="hcell" style="${fut?"visibility:hidden":e?`background:color-mix(in srgb,var(--acc) ${EM[e.emo].v*20}%,var(--soft))`:""}" title="${k}${e?" "+tr().em[e.emo]:""}"></i>`}
+ const lab=[0,1,2,3,4,5,6].map(i=>`<span>${new Date(2024,0,1+i).toLocaleDateString(tr().loc,{weekday:"narrow"})}</span>`).join("");
+ $("heat").innerHTML=`<div class="hm"><div class="hl">${lab}</div><div class="hg">${cells}</div></div>`;
+}
+function wheel(){
+ const cnt={};Object.values(data).forEach(e=>cnt[e.emo]=(cnt[e.emo]||0)+1);const n=Object.values(cnt).reduce((a,b)=>a+b,0);
+ if(!n){$("wheel").innerHTML=`<em>${tr().none}</em>`;return}
+ const r=60,c=2*Math.PI*r;let off=0,seg="";
+ const rows=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+ rows.forEach(([k,v])=>{const l=v/n*c;seg+=`<circle cx="80" cy="80" r="${r}" fill="none" stroke="${EM[k].c}" stroke-width="24" stroke-dasharray="${l} ${c-l}" stroke-dashoffset="${-off}" transform="rotate(-90 80 80)"/>`;off+=l});
+ $("wheel").innerHTML=`<div class="wh"><svg viewBox="0 0 160 160">${seg}<text x="80" y="78" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">${n}</text><text x="80" y="95" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${tr().total}</text></svg><div class="wl">${rows.map(([k,v])=>`<div>${face(k)}${tr().em[k]} · ${Math.round(v/n*100)}%</div>`).join("")}</div></div>`;
+}
+function renderCharts(){curve();rings();heat();wheel();pixels()}
+function renderStreakBadge(){$("streakB").textContent="🔥 "+streakInfo().cur}
+function weekAvg(off){
+ const v=[];for(let i=off;i<off+7;i++){const d=new Date();d.setDate(d.getDate()-i);const e=data[kd(d)];if(e)v.push(EM[e.emo].v)}
+ return{n:v.length,avg:v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+}
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+function renderStats(){
+ const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push([d,data[kd(d)]])}
+ $("chart").innerHTML=days.map(([d,e])=>`<div class="col">${e?face(e.emo):""}<div class="bar" style="height:${e?e.int*28:4}px;background:${e?EM[e.emo].c:"#8886"}"></div><small>${wd(d)} ${d.getDate()}</small></div>`).join("");
+ const es=days.map(x=>x[1]).filter(Boolean),cnt={};es.forEach(e=>cnt[e.emo]=(cnt[e.emo]||0)+1);
+ const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+ const avg=es.length?mean(es.map(e=>EM[e.emo].v)):0;
+ $("kpis").innerHTML=`<div class="kpi"><b>${es.length}/7</b>${tr().filled}</div>
+ <div class="kpi">${top?big(top[0]):"–"}<br>${top?tr().em[top[0]]+" ("+top[1]+"×)":tr().top}</div>
+ <div class="kpi">${es.length?big(scoreFace(avg)):"–"}<br>${tr().avg} ${es.length?avg.toFixed(1)+"/5":""}</div>`;
+ $("rep").innerHTML=es.length?Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,c])=>`<div class="rep">${face(k)}<span style="width:90px">${tr().em[k]}</span><div class="t" style="width:${c/es.length*50}%;background:${EM[k].c}"></div><span>${c}</span></div>`).join(""):`<em>${tr().none}</em>`;
+ const s=streakInfo();
+ const SB=[[7,"🥉"],[14,"🥈"],[30,"🥇"],[60,"🏅"],[100,"💎"],[365,"👑"]];
+ $("streakC").innerHTML=`<div class="kpis" style="margin-top:8px"><div class="kpi"><b>🔥 ${s.cur}</b>${tr().days}</div><div class="kpi"><b>🏆 ${s.best}</b>${tr().best}</div></div><div class="badges">${SB.map(([n,i])=>`<span class="badge ${s.best>=n?"on":""}">${i} ${n} ${tr().days}</span>`).join("")}<span class="badge ${s.jb>=5?"on":""}">😄 ${tr().badgeJoy}</span></div>`;
+ const L=[];for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);if(data[kd(d)])L.push(data[kd(d)])}
+ const CH=[[tr().ch1,L.length,5],[tr().ch2,L.filter(e=>e.note&&e.note.trim()).length,3],[tr().ch3,L.filter(e=>(e.tags||[]).includes("out")).length,1],[tr().ch4,L.filter(e=>(e.tags||[]).includes("sport")).length,2]];
+ $("chal").innerHTML=CH.map(([n,v,g])=>`<div class="ch">${v>=g?"✅":"🎯"} ${n} <b>${Math.min(v,g)}/${g}</b><div class="prog"><i style="width:${Math.min(100,v/g*100)}%"></i></div></div>`).join("");
+ const a=weekAvg(0),b=weekAvg(7);
+ let diff="–",cls="";
+ if(a.avg!=null&&b.avg!=null){const x=a.avg-b.avg;diff=(x>0?"▲ +":x<0?"▼ ":"= ")+x.toFixed(1);cls=x>0?"up":x<0?"down":""}
+ $("cmp").innerHTML=`<div class="cmp"><div>${tr().thisW}<b>${a.avg!=null?a.avg.toFixed(1)+"/5":"–"}</b><small>${a.n}/7 ${tr().days}</small></div><div>${tr().lastW}<b>${b.avg!=null?b.avg.toFixed(1)+"/5":"–"}</b><small>${b.n}/7 ${tr().days}</small></div><div>Δ<b class="${cls}">${diff}</b></div></div>`;
+ const all=Object.values(data);
+ const tg={};all.forEach(e=>(e.tags||[]).forEach(t=>{(tg[t]=tg[t]||[]).push(EM[e.emo].v)}));
+ const rows=Object.entries(tg).map(([t,v])=>[t,mean(v),v.length]).sort((x,y)=>y[1]-x[1]);
+ $("tagS").innerHTML=rows.length?rows.map(([t,m,n])=>`<div class="rep"><span style="width:26px">${tinfo(t).icon}</span><span style="width:90px">${esc(tinfo(t).name)}</span>${face(scoreFace(m))}<span>${m.toFixed(1)}/5 (${n}×)</span></div>`).join(""):`<em>${tr().none}</em>`;
+ const wk=[[],[],[],[],[],[],[]];Object.entries(data).forEach(([k,e])=>wk[(new Date(k+"T12:00").getDay()+6)%7].push(EM[e.emo].v));
+ const dn=i=>new Date(2024,0,1+i).toLocaleDateString(tr().loc,{weekday:"long"});
+ const wr=wk.map((v,i)=>v.length?[i,mean(v),v.length]:null).filter(Boolean);
+ let wh=wr.map(([i,m,n])=>`<div class="rep"><span style="width:90px">${dn(i)}</span>${face(scoreFace(m))}<div class="t" style="width:${m/5*40}%;background:var(--acc)"></div><span>${m.toFixed(1)} (${n}×)</span></div>`).join("");
+ if(wr.length>=2){const so=[...wr].sort((x,y)=>y[1]-x[1]);wh+=`<div class="sent">🌟 ${fill(tr().bestDay,{d:dn(so[0][0])})}<br>🌧️ ${fill(tr().worstDay,{d:dn(so[so.length-1][0])})}</div>`}
+ $("wk").innerHTML=wh||`<em>${tr().none}</em>`;
+ const mh=PARTS.map(p=>{const v=all.filter(e=>e.parts&&e.parts[p]).map(e=>EM[e.parts[p]].v);return v.length?`<div class="rep"><span style="width:26px">${PI[p]}</span><span style="width:90px">${tr()[p]}</span>${face(scoreFace(mean(v)))}<span>${mean(v).toFixed(1)}/5 (${v.length}×)</span></div>`:""}).join("");
+ $("mo").innerHTML=mh||`<em>${tr().none}</em>`;
+ let cs=[];
+ if(all.length){const ov=mean(all.map(e=>EM[e.emo].v));
+  Object.entries(tg).filter(([t,v])=>v.length>=3).map(([t,v])=>[t,mean(v)-ov]).filter(([t,d])=>Math.abs(d)>=0.3).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1])).slice(0,3).forEach(([t,d])=>cs.push((d>0?"📈 ":"📉 ")+fill(d>0?tr().corrUp:tr().corrDown,{t:`${tinfo(t).icon} ${esc(tinfo(t).name)}`,d:Math.abs(d).toFixed(1)})));
+  const sg=all.filter(e=>e.sleep>=4).map(e=>EM[e.emo].v),sb=all.filter(e=>e.sleep&&e.sleep<4).map(e=>EM[e.emo].v);
+  if(sg.length>=2&&sb.length>=2)cs.push("🛌 "+fill(tr().corrSleep,{a:mean(sg).toFixed(1),b:mean(sb).toFixed(1)}));
+ }
+ $("co").innerHTML=cs.length?cs.map(x=>`<div class="sent">${x}</div>`).join(""):`<em>${tr().corrNone}</em>`;
+}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x==b));
+ ["j","s","g"].forEach(id=>{const el=$(id),on=b.dataset.t==id;el.classList.toggle("hide",!on);if(on){el.classList.remove("in");void el.offsetWidth;el.classList.add("in")}});
+ if(b.dataset.t=="s")renderStats();if(b.dataset.t=="g")renderCharts();
+ window.scrollTo({top:0,behavior:"smooth"});
+});
+$("gear").onclick=()=>$("sdlg").showModal();
+$("sclose").onclick=()=>$("sdlg").close();
+$("lang").onchange=e=>{S.lang=e.target.value;applySettings()};
+$("theme").onchange=e=>{S.theme=e.target.value;applySettings()};
+$("layout").onchange=e=>{S.layout=e.target.value;applySettings();const t=document.querySelector(".day.sel")||document.querySelector(".day.today");if(t)t.scrollIntoView({inline:"center",block:"nearest"})};
+[["mode","mode"],["font","font"],["size","size"],["amb2","amb"]].forEach(([id,k])=>$(id).onchange=e=>{S[k]=e.target.value;applySettings()});
+$("hc").onchange=e=>{S.hc=e.target.checked;applySettings()};
+$("export").onclick=()=>{const a=document.createElement("a");a.href="data:application/json,"+encodeURIComponent(JSON.stringify({entries:data,customTags:custom},null,2));a.download="emotions.json";a.click()};
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+applySettings();
+</script></body></html>
