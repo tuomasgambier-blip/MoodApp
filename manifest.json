@@ -1,10 +1,11 @@
 {
  "name": "Mood Journal",
  "short_name": "Moods",
+ "id": "./",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#f4f1fa",
+ "background_color": "#cfe8ff",
  "theme_color": "#7c5cff",
  "icons": [
   {
@@ -18,11 +19,6 @@
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any"
-  },
-  {
-   "src": "icon.svg",
-   "sizes": "any",
-   "type": "image/svg+xml"
   }
  ]
 }
